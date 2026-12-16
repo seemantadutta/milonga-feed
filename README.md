@@ -8,7 +8,7 @@ No API key is used anywhere.
 
 ## How it works
 
-1. A GitHub Action runs every hour.
+1. A GitHub Action runs 4 times a day (about 7am, noon, 4pm and 7pm Pacific).
 2. It downloads the calendar's public iCal feed and expands recurring events for the next 30 days (Pacific time).
 3. Each event goes through `lib/milonga`, the same parser the MilongaCal eINK display uses, to pull out the name, DJ, venue, time and fees.
 4. The result is force-pushed as `events.json` to the `data` branch (one commit, no history).
