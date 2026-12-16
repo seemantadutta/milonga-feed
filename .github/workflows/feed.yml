@@ -1,0 +1,46 @@
+name: Build milonga feed
+
+on:
+  schedule:
+    - cron: "7 * * * *"   # hourly; GitHub may start it a few minutes late
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write   # to update the data branch; no other secrets needed
+
+concurrency:
+  group: feed
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: pip install -r scripts/requirements.txt
+
+      - name: Build the MilongaCal parser
+        run: g++ -std=gnu++17 -O2 -Wall -Ilib/milonga -Ithird_party tools/feed.cpp lib/milonga/*.cpp -o feed
+
+      - name: Build events.json
+        run: |
+          mkdir -p out
+          python scripts/build_feed.py ./feed out/events.json
+
+      - name: Publish to the data branch
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name "milonga-feed bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add events.json
+          git commit -q -m "events.json $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
